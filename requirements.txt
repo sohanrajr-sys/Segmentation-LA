@@ -1,0 +1,57 @@
+# Deep Learning Framework
+torch>=2.0.0
+torchvision>=0.15.0
+timm>=0.9.0
+
+# Data Processing
+numpy>=1.24.0
+scipy>=1.10.0
+SimpleITK>=2.2.0
+nibabel>=5.0.0
+pillow>=9.5.0
+
+# Image Augmentations
+albumentations>=1.3.0
+opencv-python>=4.7.0
+
+# Machine Learning Utilities
+scikit-learn>=1.2.0
+scikit-image>=0.21.0
+torchmetrics>=0.11.0
+einops>=0.6.0
+
+# Configuration
+pyyaml>=6.0
+omegaconf>=2.3.0
+
+# Visualization
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Experiment Tracking
+wandb>=0.15.0
+tensorboard>=2.13.0
+
+# Progress Bars
+tqdm>=4.65.0
+
+# Optional: UMAP for latent space visualization
+umap-learn>=0.5.3
+
+# Diffusion / utilities
+# accelerate is optional but helpful for sampler orchestration and multi-GPU
+accelerate>=0.20.3
+
+# Optional: Code Quality
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.0.0
+isort>=5.12.0
+
+# Optional: Testing
+pytest>=7.3.0
+pytest-cov>=4.1.0
+
+# Optional: Jupyter support
+jupyter>=1.0.0
+ipykernel>=6.22.0

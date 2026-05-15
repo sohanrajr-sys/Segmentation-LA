@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Data (large, not tracked)
+CAMUS_public/
+data/raw/
+data/processed/
+
+# Model weights
+*.pth
+*.pt
+*.ckpt
+checkpoints/
+checkpoints_*/
+
+# Outputs and logs
+outputs/
+logs/
+slurm-*.out
+slurm-*.err
+
+# Experiment tracking
+wandb/
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# Misc
+*.tmp
+*.bak

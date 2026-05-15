@@ -1,0 +1,267 @@
+# =============================================================================
+# Left Atrium Segmentation Pipeline - Configuration File
+# =============================================================================
+# This configuration file contains all hyperparameters and settings for the
+# ConvNeXt-UNet + Contrastive + Diffusion segmentation pipeline.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Experiment Settings
+# -----------------------------------------------------------------------------
+experiment:
+  name: "la_segmentation_convnext_diffusion"
+  seed: 42
+  output_dir: "./outputs"
+  checkpoint_dir: "./checkpoints"
+  log_dir: "./logs"
+  
+# -----------------------------------------------------------------------------
+# Dataset Settings
+# -----------------------------------------------------------------------------
+dataset:
+  name: "CAMUS"
+  root_dir: "./data/CAMUS"
+  train_split: 0.8
+  val_split: 0.1
+  test_split: 0.1
+  target_structure: "LA"  # Left Atrium
+  phases: ["ED", "ES"]  # End-Diastole and End-Systole
+  views: ["A2C", "A4C"]  # Apical 2-Chamber and 4-Chamber views
+  
+# -----------------------------------------------------------------------------
+# Image Settings
+# -----------------------------------------------------------------------------
+image:
+  height: 256
+  width: 256
+  channels: 1  # Grayscale ultrasound
+  normalize_mean: 0.5
+  normalize_std: 0.5
+  
+# -----------------------------------------------------------------------------
+# Preprocessing Settings
+# -----------------------------------------------------------------------------
+preprocessing:
+  resize: true
+  normalize: true
+  clahe:
+    enabled: true
+    clip_limit: 2.0
+    tile_grid_size: [8, 8]
+  mask_smoothing:
+    enabled: true
+    kernel_size: 3
+    
+# -----------------------------------------------------------------------------
+# Augmentation Settings
+# -----------------------------------------------------------------------------
+augmentation:
+  enabled: true
+  # Flip augmentations
+  horizontal_flip:
+    enabled: true
+    p: 0.5
+  vertical_flip:
+    enabled: true
+    p: 0.3
+  # Elastic deformation
+  elastic_transform:
+    enabled: true
+    p: 0.3
+    alpha: 120
+    sigma: 6
+  # Ultrasound-specific augmentations
+  speckle_noise:
+    enabled: true
+    p: 0.3
+    variance: 0.05
+  # Dropout augmentation (CoarseDropout)
+  coarse_dropout:
+    enabled: true
+    p: 0.2
+    max_holes: 8
+    max_height: 32
+    max_width: 32
+    fill_value: 0
+  # Brightness/Contrast
+  brightness_contrast:
+    enabled: true
+    p: 0.3
+    brightness_limit: 0.2
+    contrast_limit: 0.2
+  # Rotation
+  rotation:
+    enabled: true
+    p: 0.3
+    limit: 15
+    
+# -----------------------------------------------------------------------------
+# Model Architecture Settings
+# -----------------------------------------------------------------------------
+model:
+  # ConvNeXt-UNet Backbone
+  convnext_unet:
+    encoder_name: "convnext_small"  # Options: convnext_tiny, convnext_small, convnext_base
+    pretrained: true
+    in_channels: 1
+    out_channels: 1
+    decoder_channels: [256, 128, 64, 32]
+    use_attention: true
+    dropout: 0.1
+    
+  # Latent Encoder
+  latent_encoder:
+    latent_dim: 128
+    hidden_dims: [512, 256]
+    use_batch_norm: true
+    dropout: 0.1
+    l2_normalize: true
+    
+  # Contrastive Learning
+  contrastive:
+    projection_dim: 64
+    hidden_dim: 128
+    temperature: 0.07
+    use_hard_negatives: true
+    
+  # Diffusion Refiner
+  diffusion:
+    # Noise scheduler
+    num_train_timesteps: 1000
+    num_inference_timesteps: 50  # For DDIM sampling
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: "linear"  # Options: linear, cosine, quadratic
+    # Denoising UNet
+    unet_channels: 64
+    channel_multipliers: [1, 2, 4, 8]
+    num_res_blocks: 2
+    attention_resolutions: [16, 8]
+    dropout: 0.1
+    # Conditioning
+    condition_on_latent: true
+    condition_on_coarse_mask: true
+    condition_on_image: true
+    
+# -----------------------------------------------------------------------------
+# Loss Function Settings
+# -----------------------------------------------------------------------------
+loss:
+  # Segmentation losses
+  dice:
+    enabled: true
+    weight: 1.0
+    smooth: 1e-6
+  bce:
+    enabled: true
+    weight: 0.5
+  focal:
+    enabled: false
+    weight: 1.0
+    alpha: 0.25
+    gamma: 2.0
+  boundary:
+    enabled: true
+    weight: 0.5
+    theta0: 3
+    theta: 5
+  # Contrastive loss
+  contrastive:
+    enabled: true
+    weight: 0.1  # lambda weight
+  # Diffusion loss
+  diffusion:
+    enabled: true
+    weight: 1.0
+    loss_type: "l2"  # Options: l1, l2, huber
+    
+# -----------------------------------------------------------------------------
+# Training Settings
+# -----------------------------------------------------------------------------
+training:
+  # Basic settings
+  epochs: 100
+  batch_size: 8
+  num_workers: 4  # Use multiple workers for faster data loading
+  pin_memory: true  # Enable for CUDA
+  
+  # Optimizer
+  optimizer:
+    name: "adamw"
+    lr: 0.0001
+    weight_decay: 0.01
+    betas: [0.9, 0.999]
+    
+  # Learning rate scheduler
+  scheduler:
+    name: "cosine"  # Options: cosine, step, plateau
+    warmup_epochs: 5
+    min_lr: 0.000001
+    # For step scheduler
+    step_size: 30
+    gamma: 0.1
+    
+  # Mixed precision training
+  amp:
+    enabled: true  # Enable AMP for faster CUDA training
+    
+  # Gradient clipping
+  gradient_clipping:
+    enabled: true
+    max_norm: 1.0
+    
+  # Checkpointing
+  checkpoint:
+    save_every: 5  # epochs
+    save_best: true
+    save_last: true
+    metric: "val_dice"  # metric to monitor for best
+    mode: "max"
+    
+  # Early stopping
+  early_stopping:
+    enabled: true
+    patience: 15
+    min_delta: 0.001
+    metric: "val_dice"
+    mode: "max"
+    
+  # Logging
+  logging:
+    backend: "tensorboard"  # Options: wandb, tensorboard
+    log_every: 10  # steps
+    wandb:
+      project: "la-segmentation"
+      entity: null  # Your wandb entity
+      
+# -----------------------------------------------------------------------------
+# Evaluation Settings
+# -----------------------------------------------------------------------------
+evaluation:
+  batch_size: 16
+  # Metrics to compute
+  metrics:
+    dice: true
+    iou: true
+    hd95: true
+    boundary_f1: true
+  # Visualization
+  visualization:
+    save_predictions: true
+    save_overlays: true
+    num_samples: 20
+    latent_space:
+      enabled: true
+      method: "tsne"  # Options: tsne, umap
+      perplexity: 30  # For t-SNE
+      n_neighbors: 15  # For UMAP
+      
+# -----------------------------------------------------------------------------
+# Inference Settings
+# -----------------------------------------------------------------------------
+inference:
+  checkpoint_path: null  # Path to checkpoint for inference
+  use_diffusion_refinement: true
+  diffusion_sampling: "ddim"  # Options: ddpm, ddim
+  ensemble: false
+  tta: false  # Test-time augmentation
